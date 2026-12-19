@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CounterPOS — Restaurant Order &amp; Billing</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #dbeafe;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --danger-border: #fca5a5;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* Top Settings / Integration Bar */
+    .topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 20px;
+      border-bottom: 2px solid #1e293b;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 18px;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .config-bar {
+      display: flex;
+      flex: 1 1 540px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .config-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .url-input {
+      flex: 1 1 300px;
+      min-width: 220px;
+      padding: 7px 11px;
+      border-radius: 7px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 0.88rem;
+    }
+
+    .url-input:focus {
+      outline: 2px solid #60a5fa;
+      outline-offset: 1px;
+      border-color: #60a5fa;
+    }
+
+    .btn-save-url {
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid #3b82f6;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .btn-save-url:hover {
+      background: #1d4ed8;
+    }
+
+    .config-status {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .config-status.saved {
+      background: #14532d;
+      color: #bbf7d0;
+    }
+
+    .config-status.missing {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(350px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .panel-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-add-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .btn-add-item:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Menu Controls & Grid */
+    .menu-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 18px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-input {
+      flex: 1 1 190px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    .category-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .cat-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    .menu-grid {
+      padding: 16px 18px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .menu-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .menu-card.in-cart {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+
+    .menu-card-top {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .menu-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .menu-cat {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .edit-item-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .edit-item-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .menu-name {
+      margin: 4px 0 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .menu-price {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .qty-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .qty-btn.add-btn {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .qty-btn.add-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .qty-value {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .empty-menu {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 28px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Order & Billing Panel */
+    .bill-panel {
+      position: sticky;
+      top: 16px;
+    }
+
+    .order-id-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .btn-reset-orders {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--danger-border);
+      background: var(--surface);
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-reset-orders:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .btn-reset-orders:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .bill-section {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .option-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .chip-btn.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .chip-btn.status-paid.selected {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .chip-btn.status-pending.selected {
+      background: var(--warning);
+      border-color: var(--warning);
+      color: #ffffff;
+    }
+
+    .custom-table-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .custom-table-input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 0.9rem;
+    }
+
+    /* Cart Lines & Summary */
+    .cart-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cart-empty {
+      padding: 18px 12px;
+      text-align: center;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    .cart-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    .cart-row-name {
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    .cart-row-unit {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .cart-mini-qty {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-weight: 700;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .cart-row-total {
+      min-width: 58px;
+      text-align: right;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .summary-string-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      font-size: 0.86rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .summary-string-box strong {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Totals */
+    .totals-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .total-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.96rem;
+    }
+
+    .tax-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tax-input {
+      width: 64px;
+      padding: 4px 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .grand-total-row {
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 2px solid var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.28rem;
+      font-weight: 800;
+    }
+
+    /* Actions & Feedback */
+    .actions-box {
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 10px;
+    }
+
+    .btn-clear {
+      padding: 12px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-submit {
+      padding: 12px 16px;
+      border-radius: 9px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-submit:disabled,
+    .btn-clear:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .feedback {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.info {
+      background: var(--primary-soft);
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+    }
+
+    .feedback.success {
+      background: var(--success-bg);
+      color: #14532d;
+      border: 1px solid var(--success-border);
+    }
+
+    .feedback.error {
+      background: var(--danger-bg);
+      color: #7f1d1d;
+      border: 1px solid var(--danger-border);
+    }
+
+    .recent-box {
+      padding: 0 18px 16px;
+    }
+
+    .recent-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+    }
+
+    .recent-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    /* Menu Item Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .modal-field input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .modal-field input:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-footer-right {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .btn-delete-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .btn-modal-cancel {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .btn-modal-save {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .bill-panel {
+        position: static;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Google Apps Script Config Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">POS</span>
+        <span>Counter Order &amp; Billing</span>
+      </div>
+
+      <form class="config-bar" id="configForm">
+        <label class="config-label" for="scriptUrlInput">Apps Script /exec URL:</label>
+        <input id="scriptUrlInput" class="url-input" type="url"
+          placeholder="https://script.google.com/macros/s/.../exec" required />
+        <button class="btn-save-url" type="submit">Save URL</button>
+        <span id="urlStatusBadge" class="config-status saved">Saved</span>
+      </form>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Menu Picker -->
+    <section class="panel" aria-label="Menu Picker">
+      <div class="panel-header">
+        <h1 class="panel-title">Menu Items</h1>
+        <div class="panel-header-actions">
+          <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+            Tap a dish or + to add
+          </span>
+          <button id="addMenuItemBtn" class="btn-add-item" type="button" title="Add new menu item"
+            aria-label="Add new menu item">
+            <span aria-hidden="true">+</span>
+            <span>Add Item</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-controls">
+        <input id="menuSearch" class="search-input" type="search" placeholder="Search dishes..."
+          aria-label="Search menu items" />
+        <div id="categoryPills" class="category-pills" role="group" aria-label="Filter by category"></div>
+      </div>
+
+      <div id="menuGrid" class="menu-grid"></div>
+    </section>
+
+    <!-- Right Column: Order & Billing -->
+    <aside class="panel bill-panel" aria-label="Current Order and Billing">
+      <div class="panel-header">
+        <h2 class="panel-title">Current Order</h2>
+        <div class="panel-header-actions">
+          <span id="orderIdDisplay" class="order-id-pill">ORD-1001</span>
+          <button id="resetOrdersBtn" class="btn-reset-orders" type="button"
+            title="Reset order counter to ORD-1001 and clear orders" aria-label="Reset orders">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Table / Order Type -->
+      <div class="bill-section">
+        <span class="field-label">Table / Order Type</span>
+        <div id="tableOptions" class="option-grid" role="group" aria-label="Table or Order Type"></div>
+        <div class="custom-table-row">
+          <input id="customTableInput" class="custom-table-input" type="text"
+            placeholder="Or type custom (e.g., Table 5)" aria-label="Custom table or order type" />
+        </div>
+      </div>
+
+      <!-- Payment Status -->
+      <div class="bill-section">
+        <span class="field-label">Payment Status</span>
+        <div id="statusOptions" class="option-grid" role="group" aria-label="Payment Status"></div>
+      </div>
+
+      <!-- Selected Items & Summary -->
+      <div class="bill-section">
+        <span class="field-label">Selected Items</span>
+        <div id="cartList" class="cart-list"></div>
+        <div class="summary-string-box">
+          <strong>Order Summary (sent to Sheet)</strong>
+          <div id="itemsSummaryText">No items selected</div>
+          <div id="categoriesSummaryText" style="margin-top: 4px; font-size: 0.8rem; color: var(--text-muted);">
+            Categories: —
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtotal, Configurable Tax, Total -->
+      <div class="bill-section">
+        <div class="totals-box">
+          <div class="total-row">
+            <span>Subtotal</span>
+            <strong id="subtotalDisplay">₹0</strong>
+          </div>
+          <div class="total-row">
+            <label class="tax-control" for="taxRateInput">
+              <span>Tax (%)</span>
+              <input id="taxRateInput" class="tax-input" type="number" min="0" max="100" step="0.5" value="5" />
+            </label>
+            <strong id="taxDisplay">₹0</strong>
+          </div>
+          <div class="grand-total-row">
+            <span>Total</span>
+            <span id="totalDisplay">₹0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions & Feedback -->
+      <div class="actions-box">
+        <div class="btn-row">
+          <button id="clearOrderBtn" class="btn-clear" type="button">Clear / New Order</button>
+          <button id="submitOrderBtn" class="btn-submit" type="button">Submit Order</button>
+        </div>
+        <div id="feedbackBox" class="feedback" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Recent Submitted Orders (Session / Local) -->
+      <div id="recentSection" class="recent-box" style="display: none;">
+        <div class="recent-title">Recent Submissions (This Device)</div>
+        <div id="recentList" class="recent-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Add / Edit Menu Item Modal -->
+  <div id="itemModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <form id="itemModalForm" class="modal-card">
+      <div class="modal-header">
+        <h2 id="itemModalTitle" class="modal-title">Add Menu Item</h2>
+        <button id="itemModalCloseBtn" class="modal-close" type="button" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-field">
+          <label for="itemNameInput">Dish Name</label>
+          <input id="itemNameInput" type="text" placeholder="e.g., Rava Dosa" required />
+        </div>
+        <div class="modal-field">
+          <label for="itemPriceInput">Price (₹)</label>
+          <input id="itemPriceInput" type="number" min="0" step="0.5" placeholder="e.g., 60" required />
+        </div>
+        <div class="modal-field">
+          <label for="itemCategoryInput">Category</label>
+          <input id="itemCategoryInput" type="text" list="categorySuggestions"
+            placeholder="e.g., Tiffin, Meals, Desserts" required />
+          <datalist id="categorySuggestions"></datalist>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="itemDeleteBtn" class="btn-delete-item" type="button" style="display: none;">Delete</button>
+        <div class="modal-footer-right">
+          <button id="itemCancelBtn" class="btn-modal-cancel" type="button">Cancel</button>
+          <button class="btn-modal-save" type="submit">Save Item</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // =========================================================================
+    // EASY MENU & DEFAULTS CONFIGURATION — Edit items, prices, and options here
+    // =========================================================================
+    const CURRENCY_SYMBOL = "₹";
+
+    const DEFAULT_SCRIPT_URL =
+      "https://script.google.com/macros/s/AKfycbxbr3Jn9EirD1Yk5fNDfF83S65LG3iQii01kBfJnJBGFMtlt15y6Tgnzja6CeHjpd9bOQ/exec";
+
+    const TABLE_OPTIONS = [
+      "Table 1",
+      "Table 2",
+      "Table 3",
+      "Table 4",
+      "Takeaway",
+      "Delivery"
+    ];
+
+    const STATUS_OPTIONS = ["Paid", "Pending"];
+
+    const STARTING_ORDER_NUM = 1001;
+
+    const DEFAULT_MENU_ITEMS = [
+      { id: "masala-dosa", name: "Masala Dosa", price: 50, category: "Tiffin" },
+      { id: "plain-dosa", name: "Plain Dosa", price: 40, category: "Tiffin" },
+      { id: "idli-vada", name: "Idli Vada (2+1)", price: 45, category: "Tiffin" },
+      { id: "pongal", name: "Ghee Pongal", price: 55, category: "Tiffin" },
+      { id: "poori-bhaji", name: "Poori Bhaji", price: 60, category: "Tiffin" },
+      { id: "veg-biryani", name: "Veg Biryani", price: 130, category: "Meals" },
+      { id: "paneer-butter-masala", name: "Paneer Butter Masala", price: 150, category: "Meals" },
+      { id: "butter-naan", name: "Butter Naan", price: 35, category: "Meals" },
+      { id: "filter-coffee", name: "Filter Coffee", price: 20, category: "Beverages" },
+      { id: "masala-chai", name: "Masala Chai", price: 15, category: "Beverages" },
+      { id: "mango-lassi", name: "Mango Lassi", price: 60, category: "Beverages" },
+      { id: "gulab-jamun", name: "Gulab Jamun (2 pcs)", price: 40, category: "Desserts" }
+    ];
+
+    // =========================================================================
+    // STORAGE KEYS & APP STATE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      scriptUrl: "counterpos_script_url",
+      taxRate: "counterpos_tax_rate",
+      nextOrderNum: "counterpos_next_order_num",
+      orderDate: "counterpos_order_date",
+      menuItems: "counterpos_menu_items",
+      recentOrders: "counterpos_recent_orders"
+    };
+
+    const state = {
+      scriptUrl: "",
+      taxRate: 5,
+      nextOrderNum: STARTING_ORDER_NUM,
+      orderDate: "",
+      menuItems: [],
+      editingItemId: null,
+      tableOrType: TABLE_OPTIONS[0],
+      status: STATUS_OPTIONS[0],
+      category: "All",
+      search: "",
+      cart: {}, // { [itemId]: quantity }
+      isSubmitting: false,
+      recentOrders: []
+    };
+
+    // =========================================================================
+    // DOM REFERENCES
+    // =========================================================================
+    const els = {
+      configForm: document.getElementById("configForm"),
+      scriptUrlInput: document.getElementById("scriptUrlInput"),
+      urlStatusBadge: document.getElementById("urlStatusBadge"),
+      addMenuItemBtn: document.getElementById("addMenuItemBtn"),
+      menuSearch: document.getElementById("menuSearch"),
+      categoryPills: document.getElementById("categoryPills"),
+      menuGrid: document.getElementById("menuGrid"),
+      orderIdDisplay: document.getElementById("orderIdDisplay"),
+      resetOrdersBtn: document.getElementById("resetOrdersBtn"),
+      tableOptions: document.getElementById("tableOptions"),
+      customTableInput: document.getElementById("customTableInput"),
+      statusOptions: document.getElementById("statusOptions"),
+      cartList: document.getElementById("cartList"),
+      itemsSummaryText: document.getElementById("itemsSummaryText"),
+      categoriesSummaryText: document.getElementById("categoriesSummaryText"),
+      subtotalDisplay: document.getElementById("subtotalDisplay"),
+      taxRateInput: document.getElementById("taxRateInput"),
+      taxDisplay: document.getElementById("taxDisplay"),
+      totalDisplay: document.getElementById("totalDisplay"),
+      clearOrderBtn: document.getElementById("clearOrderBtn"),
+      submitOrderBtn: document.getElementById("submitOrderBtn"),
+      feedbackBox: document.getElementById("feedbackBox"),
+      recentSection: document.getElementById("recentSection"),
+      recentList: document.getElementById("recentList"),
+      itemModalBackdrop: document.getElementById("itemModalBackdrop"),
+      itemModalForm: document.getElementById("itemModalForm"),
+      itemModalTitle: document.getElementById("itemModalTitle"),
+      itemModalCloseBtn: document.getElementById("itemModalCloseBtn"),
+      itemNameInput: document.getElementById("itemNameInput"),
+      itemPriceInput: document.getElementById("itemPriceInput"),
+      itemCategoryInput: document.getElementById("itemCategoryInput"),
+      categorySuggestions: document.getElementById("categorySuggestions"),
+      itemDeleteBtn: document.getElementById("itemDeleteBtn"),
+      itemCancelBtn: document.getElementById("itemCancelBtn")
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function roundMoney(value) {
+      return Math.round((value + Number.EPSILON) * 100) / 100;
+    }
+
+    function formatCurrency(value) {
+      const rounded = roundMoney(value);
+      const formatted = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+      return `${CURRENCY_SYMBOL}${formatted}`;
+    }
+
+    function getLocalDateKey(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function getLocalIsoTimestamp(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return (
+        `${getLocalDateKey(date)}` +
+        `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+      );
+    }
+
+    function getOrderDateParts(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, "0");
+      const dateStr = getLocalDateKey(date);
+      const validDate = `${dateStr} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+      return {
+        validDate,
+        dateStr,
+        monthName: date.toLocaleString("en-US", { month: "long" }),
+        weekdayName: date.toLocaleString("en-US", { weekday: "long" }),
+        hourNum: date.getHours(),
+        yearNum: date.getFullYear()
+      };
+    }
+
+    function formatOrderId(num) {
+      return `ORD-${num}`;
+    }
+
+    function slugify(text) {
+      return (
+        text
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || `item-${Date.now()}`
+      );
+    }
+
+    function ensureDailyOrderReset() {
+      const todayKey = getLocalDateKey();
+      if (state.orderDate !== todayKey) {
+        state.orderDate = todayKey;
+        state.nextOrderNum = STARTING_ORDER_NUM;
+        try {
+          localStorage.setItem(STORAGE_KEYS.orderDate, todayKey);
+          localStorage.setItem(STORAGE_KEYS.nextOrderNum, String(STARTING_ORDER_NUM));
+        } catch (err) {
+          console.warn("Could not persist daily order reset:", err);
+        }
+      }
+    }
+
+    function getSelectedEntries() {
+      return state.menuItems
+        .filter((item) => (state.cart[item.id] || 0) > 0)
+        .map((item) => ({
+          item,
+          qty: state.cart[item.id],
+          lineTotal: roundMoney(item.price * state.cart[item.id])
+        }));
+    }
+
+    function calculateTotals() {
+      const entries = getSelectedEntries();
+      const subtotal = roundMoney(
+        entries.reduce((sum, entry) => sum + entry.lineTotal, 0)
+      );
+      const taxRate = Number.isFinite(state.taxRate) && state.taxRate >= 0 ? state.taxRate : 0;
+      const tax = roundMoney((subtotal * taxRate) / 100);
+      const total = roundMoney(subtotal + tax);
+      const itemsSummary = entries
+        .map((entry) => `${entry.qty}x ${entry.item.name}`)
+        .join(", ");
+      const categoriesSummary = [...new Set(
+        entries
+          .map((entry) => (entry.item.category || "").trim())
+          .filter(Boolean)
+      )].join(", ");
+
+      return { entries, subtotal, tax, total, itemsSummary, categoriesSummary };
+    }
+
+    function showFeedback(type, message) {
+      els.feedbackBox.className = `feedback show ${type}`;
+      els.feedbackBox.textContent = message;
+    }
+
+    function clearFeedback() {
+      els.feedbackBox.className = "feedback";
+      els.feedbackBox.textContent = "";
+    }
+
+    function updateUrlBadge() {
+      const trimmed = els.scriptUrlInput.value.trim();
+      const saved = state.scriptUrl;
+      if (!saved) {
+        els.urlStatusBadge.textContent = "URL Missing";
+        els.urlStatusBadge.className = "config-status missing";
+      } else if (trimmed !== saved) {
+        els.urlStatusBadge.textContent = "Unsaved Changes";
+        els.urlStatusBadge.className = "config-status missing";
+      } else {
+        els.urlStatusBadge.textContent = "Saved";
+        els.urlStatusBadge.className = "config-status saved";
+      }
+    }
+
+    // =========================================================================
+    // PERSISTENCE
+    // =========================================================================
+    function saveMenuItems() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.menuItems, JSON.stringify(state.menuItems));
+      } catch (err) {
+        console.warn("Could not save menu items:", err);
+      }
+    }
+
+    function loadPersistedState() {
+      try {
+        const storedUrl = localStorage.getItem(STORAGE_KEYS.scriptUrl);
+        state.scriptUrl = storedUrl !== null ? storedUrl : DEFAULT_SCRIPT_URL;
+
+        const storedTax = localStorage.getItem(STORAGE_KEYS.taxRate);
+        if (storedTax !== null && !Number.isNaN(Number(storedTax))) {
+          state.taxRate = Math.max(0, Number(storedTax));
+        }
+
+        state.orderDate = localStorage.getItem(STORAGE_KEYS.orderDate) || "";
+        const storedOrderNum = localStorage.getItem(STORAGE_KEYS.nextOrderNum);
+        if (storedOrderNum !== null && Number.isInteger(Number(storedOrderNum)) && Number(storedOrderNum) > 0) {
+          state.nextOrderNum = Number(storedOrderNum);
+        }
+
+        const storedMenu = localStorage.getItem(STORAGE_KEYS.menuItems);
+        if (storedMenu) {
+          const parsedMenu = JSON.parse(storedMenu);
+          state.menuItems = Array.isArray(parsedMenu) && parsedMenu.length > 0
+            ? parsedMenu
+            : [...DEFAULT_MENU_ITEMS];
+        } else {
+          state.menuItems = [...DEFAULT_MENU_ITEMS];
+        }
+
+        const storedRecent = localStorage.getItem(STORAGE_KEYS.recentOrders);
+        if (storedRecent) {
+          const parsed = JSON.parse(storedRecent);
+          if (Array.isArray(parsed)) {
+            state.recentOrders = parsed.slice(0, 5);
+          }
+        }
+      } catch (err) {
+        console.warn("Unable to access localStorage:", err);
+        state.scriptUrl = state.scriptUrl || DEFAULT_SCRIPT_URL;
+        state.menuItems = [...DEFAULT_MENU_ITEMS];
+      }
+
+      ensureDailyOrderReset();
+      els.scriptUrlInput.value = state.scriptUrl;
+      els.taxRateInput.value = String(state.taxRate);
+      updateUrlBadge();
+    }
+
+    function saveRecentOrder(payload) {
+      state.recentOrders.unshift({
+        orderId: payload.orderId,
+        tableOrType: payload.tableOrType,
+        total: payload.total,
+        status: payload.status
+      });
+      state.recentOrders = state.recentOrders.slice(0, 5);
+      try {
+        localStorage.setItem(STORAGE_KEYS.recentOrders, JSON.stringify(state.recentOrders));
+      } catch (err) {
+        console.warn("Could not save recent orders:", err);
+      }
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderCategorySuggestions() {
+      const categories = [...new Set(state.menuItems.map((i) => i.category).filter(Boolean))];
+      els.categorySuggestions.innerHTML = categories
+        .map((c) => `<option value="${c.replace(/"/g, "&quot;")}"></option>`)
+        .join("");
+    }
+
+    function renderCategories() {
+      const categories = ["All", ...new Set(state.menuItems.map((item) => item.category))];
+      if (!categories.includes(state.category)) state.category = "All";
+
+      els.categoryPills.innerHTML = "";
+      categories.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `cat-btn${state.category === cat ? " active" : ""}`;
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          state.category = cat;
+          renderCategories();
+          renderMenu();
+        });
+        els.categoryPills.appendChild(btn);
+      });
+    }
+
+    function renderMenu() {
+      const query = state.search.trim().toLowerCase();
+      const filtered = state.menuItems.filter((item) => {
+        const matchesCat = state.category === "All" || item.category === state.category;
+        const matchesSearch =
+          !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      els.menuGrid.innerHTML = "";
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-menu";
+        empty.textContent = "No dishes match your filter.";
+        els.menuGrid.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const qty = state.cart[item.id] || 0;
+        const card = document.createElement("div");
+        card.className = `menu-card${qty > 0 ? " in-cart" : ""}`;
+
+        const top = document.createElement("div");
+        top.className = "menu-card-top";
+        top.title = `Tap to add 1x ${item.name}`;
+        top.addEventListener("click", () => changeQuantity(item.id, 1));
+
+        const header = document.createElement("div");
+        header.className = "menu-card-header";
+
+        const cat = document.createElement("div");
+        cat.className = "menu-cat";
+        cat.textContent = item.category;
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "edit-item-btn";
+        editBtn.title = `Edit ${item.name}`;
+        editBtn.setAttribute("aria-label", `Edit ${item.name}`);
+        editBtn.textContent = "✎";
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openItemModal(item.id);
+        });
+
+        header.append(cat, editBtn);
+
+        const name = document.createElement("div");
+        name.className = "menu-name";
+        name.textContent = item.name;
+
+        const price = document.createElement("div");
+        price.className = "menu-price";
+        price.textContent = formatCurrency(item.price);
+
+        top.append(header, name, price);
+
+        const controls = document.createElement("div");
+        controls.className = "qty-controls";
+
+        const minusBtn = document.createElement("button");
+        minusBtn.type = "button";
+        minusBtn.className = "qty-btn";
+        minusBtn.textContent = "−";
+        minusBtn.disabled = qty === 0;
+        minusBtn.setAttribute("aria-label", `Decrease ${item.name} quantity`);
+        minusBtn.addEventListener("click", () => changeQuantity(item.id, -1));
+
+        const qtySpan = document.createElement("span");
+        qtySpan.className = "qty-value";
+        qtySpan.textContent = String(qty);
+
+        const plusBtn = document.createElement("button");
+        plusBtn.type = "button";
+        plusBtn.className = "qty-btn add-btn";
+        plusBtn.textContent = "+";
+        plusBtn.setAttribute("aria-label", `Increase ${item.name} quantity`);
+        plusBtn.addEventListener("click", () => changeQuantity(item.id, 1));
+
+        controls.append(minusBtn, qtySpan, plusBtn);
+        card.append(top, controls);
+        els.menuGrid.appendChild(card);
+      });
+    }
+
+    function renderTableOptions() {
+      els.tableOptions.innerHTML = "";
+      TABLE_OPTIONS.forEach((option) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip-btn${state.tableOrType === option ? " selected" : ""}`;
+        btn.textContent = option;
+        btn.addEventListener("click", () => {
+          state.tableOrType = option;
+          els.customTableInput.value = "";
+          renderTableOptions();
+        });
+        els.tableOptions.appendChild(btn);
+      });
+    }
+
+    function renderStatusOptions() {
+      els.statusOptions.innerHTML = "";
+      STATUS_OPTIONS.forEach((status) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const statusClass = status.toLowerCase() === "paid" ? "status-paid" : "status-pending";
+        btn.className = `chip-btn ${statusClass}${state.status === status ? " selected" : ""}`;
+        btn.textContent = status;
+        btn.addEventListener("click", () => {
+          state.status = status;
+          renderStatusOptions();
+        });
+        els.statusOptions.appendChild(btn);
+      });
+    }
+
+    function renderBill() {
+      const { entries, subtotal, tax, total, itemsSummary, categoriesSummary } = calculateTotals();
+      els.orderIdDisplay.textContent = formatOrderId(state.nextOrderNum);
+
+      els.cartList.innerHTML = "";
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "cart-empty";
+        empty.textContent = "Tap items from the menu to build an order.";
+        els.cartList.appendChild(empty);
+      } else {
+        entries.forEach(({ item, qty, lineTotal }) => {
+          const row = document.createElement("div");
+          row.className = "cart-row";
+
+          const info = document.createElement("div");
+          const name = document.createElement("div");
+          name.className = "cart-row-name";
+          name.textContent = item.name;
+          const unit = document.createElement("div");
+          unit.className = "cart-row-unit";
+          unit.textContent = `${formatCurrency(item.price)} each`;
+          info.append(name, unit);
+
+          const miniQty = document.createElement("div");
+          miniQty.className = "cart-mini-qty";
+
+          const dec = document.createElement("button");
+          dec.type = "button";
+          dec.className = "mini-btn";
+          dec.textContent = "−";
+          dec.addEventListener("click", () => changeQuantity(item.id, -1));
+
+          const count = document.createElement("span");
+          count.style.minWidth = "20px";
+          count.style.textAlign = "center";
+          count.style.fontWeight = "700";
+          count.textContent = String(qty);
+
+          const inc = document.createElement("button");
+          inc.type = "button";
+          inc.className = "mini-btn";
+          inc.textContent = "+";
+          inc.addEventListener("click", () => changeQuantity(item.id, 1));
+
+          miniQty.append(dec, count, inc);
+
+          const priceCol = document.createElement("div");
+          priceCol.className = "cart-row-total";
+          priceCol.textContent = formatCurrency(lineTotal);
+
+          row.append(info, miniQty, priceCol);
+          els.cartList.appendChild(row);
+        });
+      }
+
+      els.itemsSummaryText.textContent = itemsSummary || "No items selected";
+      els.categoriesSummaryText.textContent = `Categories: ${categoriesSummary || "—"}`;
+      els.subtotalDisplay.textContent = formatCurrency(subtotal);
+      els.taxDisplay.textContent = formatCurrency(tax);
+      els.totalDisplay.textContent = formatCurrency(total);
+
+      renderSubmitButtonState();
+    }
+
+    function renderSubmitButtonState() {
+      els.clearOrderBtn.disabled = state.isSubmitting;
+      els.submitOrderBtn.disabled = state.isSubmitting;
+      els.resetOrdersBtn.disabled = state.isSubmitting;
+
+      if (state.isSubmitting) {
+        els.submitOrderBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Sending...</span>';
+      } else {
+        els.submitOrderBtn.textContent = "Submit Order";
+      }
+    }
+
+    function renderRecentOrders() {
+      if (state.recentOrders.length === 0) {
+        els.recentSection.style.display = "none";
+        return;
+      }
+
+      els.recentSection.style.display = "block";
+      els.recentList.innerHTML = "";
+      state.recentOrders.forEach((order) => {
+        const row = document.createElement("div");
+        row.className = "recent-item";
+
+        const left = document.createElement("span");
+        left.textContent = `${order.orderId} · ${order.tableOrType}`;
+
+        const right = document.createElement("strong");
+        right.textContent = `${formatCurrency(order.total)} (${order.status})`;
+
+        row.append(left, right);
+        els.recentList.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // MENU MODAL ACTIONS (ADD / EDIT / DELETE)
+    // =========================================================================
+    function openItemModal(itemId = null) {
+      state.editingItemId = itemId;
+      renderCategorySuggestions();
+
+      if (itemId) {
+        const existing = state.menuItems.find((i) => i.id === itemId);
+        if (!existing) return;
+        els.itemModalTitle.textContent = "Edit Menu Item";
+        els.itemNameInput.value = existing.name;
+        els.itemPriceInput.value = String(existing.price);
+        els.itemCategoryInput.value = existing.category;
+        els.itemDeleteBtn.style.display = "inline-block";
+      } else {
+        els.itemModalTitle.textContent = "Add Menu Item";
+        els.itemNameInput.value = "";
+        els.itemPriceInput.value = "";
+        els.itemCategoryInput.value = state.category !== "All" ? state.category : "";
+        els.itemDeleteBtn.style.display = "none";
+      }
+
+      els.itemModalBackdrop.classList.add("show");
+      els.itemNameInput.focus();
+    }
+
+    function closeItemModal() {
+      state.editingItemId = null;
+      els.itemModalBackdrop.classList.remove("show");
+    }
+
+    // =========================================================================
+    // ORDER ACTIONS
+    // =========================================================================
+    function changeQuantity(itemId, delta) {
+      const next = Math.max(0, (state.cart[itemId] || 0) + delta);
+      if (next === 0) {
+        delete state.cart[itemId];
+      } else {
+        state.cart[itemId] = next;
+      }
+      renderMenu();
+      renderBill();
+    }
+
+    function resetOrder({ keepFeedback = false } = {}) {
+      state.cart = {};
+      state.tableOrType = TABLE_OPTIONS[0];
+      state.status = STATUS_OPTIONS[0];
+      els.customTableInput.value = "";
+      if (!keepFeedback) clearFeedback();
+      renderTableOptions();
+      renderStatusOptions();
+      renderMenu();
+      renderBill();
+    }
+
+    function resetAllOrders() {
+      if (state.isSubmitting) return;
+      const confirmed = window.confirm(
+        `Reset order number back to ${formatOrderId(STARTING_ORDER_NUM)}, clear the current order, and clear recent submissions?`
+      );
+      if (!confirmed) return;
+
+      state.orderDate = getLocalDateKey();
+      state.nextOrderNum = STARTING_ORDER_NUM;
+      state.recentOrders = [];
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.orderDate, state.orderDate);
+        localStorage.setItem(STORAGE_KEYS.nextOrderNum, String(STARTING_ORDER_NUM));
+        localStorage.removeItem(STORAGE_KEYS.recentOrders);
+      } catch (err) {
+        console.warn("Could not reset persisted orders:", err);
+      }
+
+      resetOrder({ keepFeedback: true });
+      renderRecentOrders();
+      showFeedback("info", `Orders reset. Next order is ${formatOrderId(STARTING_ORDER_NUM)}.`);
+    }
+
+    async function submitOrder() {
+      if (state.isSubmitting) return;
+      ensureDailyOrderReset();
+
+      const scriptUrl = state.scriptUrl.trim();
+      if (!scriptUrl) {
+        showFeedback("error", "Please paste and save your Google Apps Script /exec URL in the top bar first.");
+        els.scriptUrlInput.focus();
+        return;
+      }
+
+      const { entries, subtotal, tax, total, itemsSummary, categoriesSummary } = calculateTotals();
+      if (entries.length === 0) {
+        showFeedback("error", "Please add at least one menu item before submitting.");
+        return;
+      }
+
+      const now = new Date();
+      const dateParts = getOrderDateParts(now);
+
+      const payload = {
+        orderId: formatOrderId(state.nextOrderNum),
+        timestamp: getLocalIsoTimestamp(now),
+        validDate: dateParts.validDate,
+        dateStr: dateParts.dateStr,
+        monthName: dateParts.monthName,
+        weekdayName: dateParts.weekdayName,
+        hourNum: dateParts.hourNum,
+        yearNum: dateParts.yearNum,
+        tableOrType: state.tableOrType.trim() || TABLE_OPTIONS[0],
+        orderItems: entries.map(entry => ({
+          name: entry.item.name,
+          qty: entry.qty,
+          unitPrice: entry.item.price,
+          lineTotal: entry.lineTotal
+        })),
+        items: itemsSummary,
+        itemsSummary,
+        categories: categoriesSummary,
+        subtotal,
+        tax,
+        total,
+        status: state.status
+      };
+
+      state.isSubmitting = true;
+      renderSubmitButtonState();
+      showFeedback("info", `Submitting ${payload.orderId} (${formatCurrency(payload.total)}) to Google Sheets...`);
+
+      try {
+        const response = await fetch(scriptUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload),
+          redirect: "follow"
+        });
+
+        if (!response.ok) {
+          throw new Error(`Server responded with HTTP ${response.status}`);
+        }
+
+        const rawText = await response.text();
+        if (rawText) {
+          try {
+            const parsed = JSON.parse(rawText);
+            if (parsed && (parsed.status === "error" || parsed.result === "error" || parsed.ok === false)) {
+              throw new Error(parsed.message || parsed.error || "Apps Script reported an error.");
+            }
+          } catch (parseErr) {
+            if (!(parseErr instanceof SyntaxError)) {
+              throw parseErr;
+            }
+          }
+        }
+
+        saveRecentOrder(payload);
+        state.nextOrderNum += 1;
+        try {
+          localStorage.setItem(STORAGE_KEYS.nextOrderNum, String(state.nextOrderNum));
+        } catch (err) {
+          console.warn("Could not persist nextOrderNum:", err);
+        }
+
+        resetOrder({ keepFeedback: true });
+        renderRecentOrders();
+        showFeedback(
+          "success",
+          `Order ${payload.orderId} saved! (${payload.tableOrType} · ${formatCurrency(payload.total)} · ${payload.status})`
+        );
+      } catch (err) {
+        console.error("Order submission failed:", err);
+        showFeedback(
+          "error",
+          `Could not submit ${payload.orderId}: ${err.message || "Network or Apps Script error."}`
+        );
+      } finally {
+        state.isSubmitting = false;
+        renderSubmitButtonState();
+      }
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    els.configForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cleaned = els.scriptUrlInput.value.trim();
+      state.scriptUrl = cleaned;
+      try {
+        localStorage.setItem(STORAGE_KEYS.scriptUrl, cleaned);
+      } catch (err) {
+        console.warn("Could not save URL:", err);
+      }
+      updateUrlBadge();
+      showFeedback(
+        cleaned ? "success" : "error",
+        cleaned ? "Google Apps Script URL saved to this browser." : "URL cleared. Paste a valid /exec URL."
+      );
+    });
+
+    els.scriptUrlInput.addEventListener("input", updateUrlBadge);
+    els.addMenuItemBtn.addEventListener("click", () => openItemModal(null));
+    els.itemModalCloseBtn.addEventListener("click", closeItemModal);
+    els.itemCancelBtn.addEventListener("click", closeItemModal);
+    els.itemModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.itemModalBackdrop) closeItemModal();
+    });
+
+    els.itemModalForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = els.itemNameInput.value.trim();
+      const price = roundMoney(Number(els.itemPriceInput.value));
+      const category = els.itemCategoryInput.value.trim();
+
+      if (!name || !category || !Number.isFinite(price) || price < 0) return;
+
+      if (state.editingItemId) {
+        const idx = state.menuItems.findIndex((i) => i.id === state.editingItemId);
+        if (idx !== -1) {
+          state.menuItems[idx] = { ...state.menuItems[idx], name, price, category };
+        }
+      } else {
+        let newId = slugify(name);
+        while (state.menuItems.some((i) => i.id === newId)) {
+          newId = `${slugify(name)}-${Math.floor(Math.random() * 1000)}`;
+        }
+        state.menuItems.push({ id: newId, name, price, category });
+      }
+
+      saveMenuItems();
+      renderCategories();
+      renderMenu();
+      renderBill();
+      closeItemModal();
+    });
+
+    els.itemDeleteBtn.addEventListener("click", () => {
+      if (!state.editingItemId) return;
+      state.menuItems = state.menuItems.filter((i) => i.id !== state.editingItemId);
+      delete state.cart[state.editingItemId];
+      saveMenuItems();
+      renderCategories();
+      renderMenu();
+      renderBill();
+      closeItemModal();
+    });
+
+    els.menuSearch.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderMenu();
+    });
+
+    els.customTableInput.addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      if (val) {
+        state.tableOrType = val;
+        renderTableOptions();
+      } else if (!TABLE_OPTIONS.includes(state.tableOrType)) {
+        state.tableOrType = TABLE_OPTIONS[0];
+        renderTableOptions();
+      }
+    });
+
+    els.taxRateInput.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      state.taxRate = Number.isFinite(val) && val >= 0 ? val : 0;
+      try {
+        localStorage.setItem(STORAGE_KEYS.taxRate, String(state.taxRate));
+      } catch (err) {
+        console.warn("Could not save tax rate:", err);
+      }
+      renderBill();
+    });
+
+    els.clearOrderBtn.addEventListener("click", () => resetOrder());
+    els.resetOrdersBtn.addEventListener("click", resetAllOrders);
+    els.submitOrderBtn.addEventListener("click", submitOrder);
+
+    // =========================================================================
+    // INITIALIZE
+    // =========================================================================
+    loadPersistedState();
+    renderCategories();
+    renderMenu();
+    renderTableOptions();
+    renderStatusOptions();
+    renderBill();
+    renderRecentOrders();
+  </script>
+</body>
+
+</html>
